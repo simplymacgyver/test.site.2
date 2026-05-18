@@ -1,0 +1,641 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dashboard</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      min-height: 100vh;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: #0d1b2e;
+      color: #e0eeff;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* ── Top bar ── */
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 32px;
+      height: 64px;
+      background: rgba(10, 22, 48, 0.95);
+      border-bottom: 1px solid rgba(80, 160, 255, 0.2);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      backdrop-filter: blur(10px);
+    }
+
+    .header-left {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .logo-icon { font-size: 24px; }
+
+    .brand {
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: #7ec8ff;
+      letter-spacing: 0.5px;
+    }
+
+    .tag-dashboard {
+      background: linear-gradient(135deg, #1565c0, #0d47a1);
+      color: #cce7ff;
+      font-size: 0.68rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1.2px;
+      padding: 3px 10px;
+      border-radius: 20px;
+    }
+
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    /* Notification bell */
+    .notif-bell {
+      position: relative;
+      cursor: pointer;
+      background: none;
+      border: none;
+      color: #90c8ff;
+      font-size: 20px;
+      padding: 6px;
+      border-radius: 50%;
+      transition: background 0.2s;
+    }
+    .notif-bell:hover { background: rgba(80,160,255,0.12); }
+
+    .notif-badge {
+      position: absolute;
+      top: 2px;
+      right: 2px;
+      background: #ef5350;
+      color: white;
+      font-size: 10px;
+      font-weight: 700;
+      min-width: 16px;
+      height: 16px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      line-height: 1;
+      padding: 0 3px;
+    }
+
+    .btn-logout {
+      background: rgba(239, 83, 80, 0.15);
+      color: #ff8a80;
+      border: 1px solid rgba(239, 83, 80, 0.35);
+      border-radius: 8px;
+      padding: 8px 18px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s, border-color 0.2s;
+    }
+    .btn-logout:hover {
+      background: rgba(239, 83, 80, 0.28);
+      border-color: rgba(239, 83, 80, 0.6);
+    }
+
+    /* ── Main layout ── */
+    main {
+      flex: 1;
+      padding: 36px 32px 40px;
+      max-width: 1100px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    /* ── Welcome + clock row ── */
+    .top-row {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 24px;
+      margin-bottom: 36px;
+      flex-wrap: wrap;
+    }
+
+    .welcome-block h2 {
+      font-size: 1.9rem;
+      font-weight: 700;
+      color: #e8f4ff;
+      margin-bottom: 6px;
+    }
+
+    .welcome-block p {
+      color: rgba(150, 200, 255, 0.7);
+      font-size: 0.9rem;
+    }
+
+    .clock-card {
+      background: rgba(16, 36, 70, 0.75);
+      border: 1px solid rgba(80, 160, 255, 0.2);
+      border-radius: 16px;
+      padding: 18px 28px;
+      text-align: right;
+      min-width: 200px;
+      backdrop-filter: blur(10px);
+    }
+
+    .clock-time {
+      font-size: 2.2rem;
+      font-weight: 700;
+      color: #7ec8ff;
+      letter-spacing: 2px;
+      line-height: 1;
+    }
+
+    .clock-date {
+      font-size: 0.82rem;
+      color: rgba(150, 200, 255, 0.65);
+      margin-top: 5px;
+      letter-spacing: 0.4px;
+    }
+
+    /* ── Stats row ── */
+    .stats-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 16px;
+      margin-bottom: 32px;
+    }
+
+    .stat-card {
+      background: rgba(16, 36, 70, 0.65);
+      border: 1px solid rgba(80, 160, 255, 0.15);
+      border-radius: 14px;
+      padding: 20px 22px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      transition: border-color 0.2s, transform 0.15s;
+    }
+    .stat-card:hover {
+      border-color: rgba(80, 160, 255, 0.35);
+      transform: translateY(-2px);
+    }
+
+    .stat-icon {
+      font-size: 28px;
+      flex-shrink: 0;
+    }
+
+    .stat-info .stat-value {
+      font-size: 1.4rem;
+      font-weight: 700;
+      color: #b8dcff;
+    }
+
+    .stat-info .stat-label {
+      font-size: 0.76rem;
+      color: rgba(140, 190, 255, 0.6);
+      text-transform: uppercase;
+      letter-spacing: 0.7px;
+      margin-top: 2px;
+    }
+
+    /* ── Two-column grid ── */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 24px;
+      margin-bottom: 28px;
+    }
+    @media (max-width: 700px) { .grid-2 { grid-template-columns: 1fr; } }
+
+    /* ── Panel / card base ── */
+    .panel {
+      background: rgba(16, 36, 70, 0.65);
+      border: 1px solid rgba(80, 160, 255, 0.15);
+      border-radius: 16px;
+      padding: 24px;
+    }
+
+    .panel-title {
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: rgba(140, 190, 255, 0.65);
+      margin-bottom: 18px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* ── Notifications ── */
+    .notif-list { display: flex; flex-direction: column; gap: 10px; }
+
+    .notif-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      padding: 12px 14px;
+      border-radius: 10px;
+      background: rgba(255,255,255,0.04);
+      border: 1px solid rgba(80,160,255,0.10);
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    .notif-item:hover { background: rgba(80,160,255,0.08); }
+    .notif-item.unread { border-left: 3px solid #42a5f5; }
+
+    .notif-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #42a5f5;
+      margin-top: 5px;
+      flex-shrink: 0;
+    }
+    .notif-item.read .notif-dot { background: transparent; border: 1px solid rgba(80,160,255,0.3); }
+
+    .notif-text { font-size: 0.85rem; color: #cde0ff; line-height: 1.45; }
+    .notif-time { font-size: 0.72rem; color: rgba(140,190,255,0.5); margin-top: 2px; }
+
+    /* ── Projects panel ── */
+    .project-grid { display: flex; flex-direction: column; gap: 12px; }
+
+    .project-btn {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 16px 18px;
+      background: linear-gradient(135deg, rgba(21, 101, 192, 0.35), rgba(13, 71, 161, 0.25));
+      border: 1px solid rgba(80, 160, 255, 0.3);
+      border-radius: 12px;
+      color: #cce6ff;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s, border-color 0.2s, transform 0.15s, box-shadow 0.2s;
+      text-align: left;
+    }
+
+    .project-btn:hover {
+      background: linear-gradient(135deg, rgba(25, 118, 210, 0.55), rgba(21, 101, 192, 0.40));
+      border-color: rgba(80, 160, 255, 0.6);
+      transform: translateY(-2px);
+      box-shadow: 0 6px 20px rgba(21, 101, 192, 0.35);
+    }
+
+    .project-btn:active { transform: scale(0.98); }
+
+    .project-icon { font-size: 22px; }
+
+    .project-meta { display: flex; flex-direction: column; }
+    .project-name { font-size: 0.95rem; font-weight: 700; }
+    .project-status {
+      font-size: 0.72rem;
+      color: rgba(140,210,255,0.6);
+      margin-top: 2px;
+    }
+
+    .project-arrow {
+      margin-left: auto;
+      font-size: 16px;
+      color: rgba(140,200,255,0.5);
+      transition: transform 0.2s;
+    }
+    .project-btn:hover .project-arrow { transform: translateX(4px); }
+
+    /* Add-project placeholder */
+    .project-btn.add-btn {
+      background: rgba(255,255,255,0.03);
+      border-style: dashed;
+      border-color: rgba(80,160,255,0.2);
+      color: rgba(140,190,255,0.5);
+      font-weight: 500;
+    }
+    .project-btn.add-btn:hover {
+      background: rgba(80,160,255,0.07);
+      border-color: rgba(80,160,255,0.4);
+      box-shadow: none;
+    }
+
+    /* ── Activity feed ── */
+    .activity-list { display: flex; flex-direction: column; gap: 12px; }
+
+    .activity-item {
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+    }
+
+    .activity-icon {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: rgba(66, 165, 245, 0.18);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+      flex-shrink: 0;
+    }
+
+    .activity-body { font-size: 0.83rem; color: #b0cfee; line-height: 1.4; }
+    .activity-body strong { color: #d0e8ff; }
+    .activity-ts { font-size: 0.71rem; color: rgba(130,180,240,0.5); margin-top: 2px; }
+
+    /* ── Notification dropdown ── */
+    .notif-dropdown {
+      position: absolute;
+      top: 64px;
+      right: 80px;
+      width: 320px;
+      background: rgba(12, 28, 55, 0.98);
+      border: 1px solid rgba(80,160,255,0.25);
+      border-radius: 14px;
+      padding: 16px;
+      z-index: 200;
+      box-shadow: 0 12px 40px rgba(0,0,0,0.5);
+      display: none;
+    }
+    .notif-dropdown.open { display: block; }
+    .notif-dropdown-title {
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: rgba(140,190,255,0.6);
+      margin-bottom: 12px;
+    }
+    .dropdown-notif-item {
+      display: flex;
+      gap: 10px;
+      padding: 10px;
+      border-radius: 8px;
+      background: rgba(255,255,255,0.03);
+      margin-bottom: 8px;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    .dropdown-notif-item:hover { background: rgba(80,160,255,0.08); }
+    .dropdown-notif-item:last-child { margin-bottom: 0; }
+    .dn-text { font-size: 0.82rem; color: #c0daf5; }
+    .dn-time { font-size: 0.70rem; color: rgba(130,180,240,0.5); margin-top: 2px; }
+  </style>
+</head>
+<body>
+
+  <!-- Header -->
+  <header>
+    <div class="header-left">
+      <span class="logo-icon">🌐</span>
+      <span class="brand">MyPortal</span>
+      <span class="tag-dashboard">Dashboard</span>
+    </div>
+    <div class="header-right">
+      <button class="notif-bell" id="bellBtn" title="Notifications">
+        🔔
+        <span class="notif-badge" id="notifBadge">3</span>
+      </button>
+      <button class="btn-logout" id="logoutBtn">Sign Out</button>
+    </div>
+  </header>
+
+  <!-- Notification dropdown -->
+  <div class="notif-dropdown" id="notifDropdown">
+    <div class="notif-dropdown-title">Notifications</div>
+    <div class="dropdown-notif-item">
+      <div>
+        <div class="dn-text">📢 New comment on <strong>Fiction Site</strong></div>
+        <div class="dn-time">2 minutes ago</div>
+      </div>
+    </div>
+    <div class="dropdown-notif-item">
+      <div>
+        <div class="dn-text">✅ Build deployed successfully</div>
+        <div class="dn-time">1 hour ago</div>
+      </div>
+    </div>
+    <div class="dropdown-notif-item">
+      <div>
+        <div class="dn-text">👤 New user signup detected</div>
+        <div class="dn-time">3 hours ago</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main -->
+  <main>
+
+    <!-- Welcome + Clock -->
+    <div class="top-row">
+      <div class="welcome-block">
+        <h2 id="welcomeMsg">👋 Welcome back, Oren!</h2>
+        <p>Here's what's happening with your projects today.</p>
+      </div>
+      <div class="clock-card">
+        <div class="clock-time" id="clockTime">--:--:--</div>
+        <div class="clock-date" id="clockDate">---</div>
+      </div>
+    </div>
+
+    <!-- Stats -->
+    <div class="stats-row">
+      <div class="stat-card">
+        <div class="stat-icon">📁</div>
+        <div class="stat-info">
+          <div class="stat-value">1</div>
+          <div class="stat-label">Active Projects</div>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon">🔔</div>
+        <div class="stat-info">
+          <div class="stat-value" id="statNotifs">3</div>
+          <div class="stat-label">Unread Notifications</div>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon">✅</div>
+        <div class="stat-info">
+          <div class="stat-value">12</div>
+          <div class="stat-label">Tasks Done</div>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon">🚀</div>
+        <div class="stat-info">
+          <div class="stat-value">99%</div>
+          <div class="stat-label">Uptime</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Two columns -->
+    <div class="grid-2">
+
+      <!-- Notifications panel -->
+      <div class="panel">
+        <div class="panel-title">🔔 Recent Notifications</div>
+        <div class="notif-list">
+          <div class="notif-item unread">
+            <div class="notif-dot"></div>
+            <div>
+              <div class="notif-text">New comment on <strong>Fiction Site</strong> — chapter 3 draft.</div>
+              <div class="notif-time">2 minutes ago</div>
+            </div>
+          </div>
+          <div class="notif-item unread">
+            <div class="notif-dot"></div>
+            <div>
+              <div class="notif-text">Build deployed successfully to production.</div>
+              <div class="notif-time">1 hour ago</div>
+            </div>
+          </div>
+          <div class="notif-item unread">
+            <div class="notif-dot"></div>
+            <div>
+              <div class="notif-text">New user signup detected from Tel Aviv.</div>
+              <div class="notif-time">3 hours ago</div>
+            </div>
+          </div>
+          <div class="notif-item read">
+            <div class="notif-dot"></div>
+            <div>
+              <div class="notif-text">Weekly analytics report is ready to view.</div>
+              <div class="notif-time">Yesterday</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Projects panel -->
+      <div class="panel">
+        <div class="panel-title">📁 My Projects</div>
+        <div class="project-grid">
+          <button class="project-btn" onclick="openProject()">
+            <span class="project-icon">📖</span>
+            <span class="project-meta">
+              <span class="project-name">Fiction Site</span>
+              <span class="project-status">● Active · Last updated today</span>
+            </span>
+            <span class="project-arrow">→</span>
+          </button>
+          <button class="project-btn add-btn">
+            <span class="project-icon">＋</span>
+            <span class="project-meta">
+              <span class="project-name">Add New Project</span>
+            </span>
+          </button>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Recent Activity -->
+    <div class="panel">
+      <div class="panel-title">⚡ Recent Activity</div>
+      <div class="activity-list">
+        <div class="activity-item">
+          <div class="activity-icon">✏️</div>
+          <div>
+            <div class="activity-body"><strong>You</strong> edited Chapter 7 on Fiction Site</div>
+            <div class="activity-ts">Today at 10:34 AM</div>
+          </div>
+        </div>
+        <div class="activity-item">
+          <div class="activity-icon">🚀</div>
+          <div>
+            <div class="activity-body"><strong>System</strong> deployed a new build to production</div>
+            <div class="activity-ts">Today at 09:15 AM</div>
+          </div>
+        </div>
+        <div class="activity-item">
+          <div class="activity-icon">💬</div>
+          <div>
+            <div class="activity-body"><strong>Reader</strong> left a comment on Chapter 3</div>
+            <div class="activity-ts">Yesterday at 8:02 PM</div>
+          </div>
+        </div>
+        <div class="activity-item">
+          <div class="activity-icon">📊</div>
+          <div>
+            <div class="activity-body"><strong>Analytics</strong> weekly report generated — 1,240 page views</div>
+            <div class="activity-ts">Yesterday at 12:00 AM</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <script>
+    /* ── Auth guard ── */
+    if (sessionStorage.getItem('loggedIn') !== 'true') {
+      window.location.href = 'index.html';
+    }
+
+    /* ── Live clock ── */
+    function updateClock() {
+      const now = new Date();
+      const days = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+      const months = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+
+      const h = String(now.getHours()).padStart(2,'0');
+      const m = String(now.getMinutes()).padStart(2,'0');
+      const s = String(now.getSeconds()).padStart(2,'0');
+      document.getElementById('clockTime').textContent = `${h}:${m}:${s}`;
+
+      const day = days[now.getDay()];
+      const date = now.getDate();
+      const month = months[now.getMonth()];
+      const year = now.getFullYear();
+      document.getElementById('clockDate').textContent = `${day}, ${month} ${date}, ${year}`;
+    }
+    updateClock();
+    setInterval(updateClock, 1000);
+
+    /* ── Welcome message by time of day ── */
+    const hour = new Date().getHours();
+    let greeting = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
+    document.getElementById('welcomeMsg').textContent = `${hour < 12 ? '☀️' : hour < 18 ? '🌤️' : '🌙'} ${greeting}, Oren!`;
+
+    /* ── Logout ── */
+    document.getElementById('logoutBtn').addEventListener('click', function () {
+      sessionStorage.removeItem('loggedIn');
+      window.location.href = 'index.html';
+    });
+
+    /* ── Bell toggle ── */
+    const bellBtn = document.getElementById('bellBtn');
+    const dropdown = document.getElementById('notifDropdown');
+
+    bellBtn.addEventListener('click', function(e) {
+      e.stopPropagation();
+      dropdown.classList.toggle('open');
+      if (dropdown.classList.contains('open')) {
+        document.getElementById('notifBadge').style.display = 'none';
+        document.getElementById('statNotifs').textContent = '0';
+      }
+    });
+
+    document.addEventListener('click', function() {
+      dropdown.classList.remove('open');
+    });
+
+    /* ── Fiction Site button ── */
+    function openProject() {
+      alert('Opening Fiction Site project…\n\n(Connect your project URL here)');
+    }
+  </script>
+</body>
+</html>
