@@ -453,6 +453,7 @@
         <div class="clock-time" id="clockTime">--:--:--</div>
         <div class="clock-date" id="clockDate">---</div>
         <div class="clock-tz" id="clockTZ">---</div>
+        <div class="clock-tz" id="clockIP">🌐 IP: detecting...</div>
       </div>
     </div>
 
@@ -587,6 +588,16 @@
   </main>
 
   <script>
+    /* ── Fetch public IP ── */
+    fetch('https://api.ipify.org?format=json')
+      .then(r => r.json())
+      .then(data => {
+        document.getElementById('clockIP').textContent = `🌐 IP: ${data.ip}`;
+      })
+      .catch(() => {
+        document.getElementById('clockIP').textContent = '🌐 IP: unavailable';
+      });
+
     /* ── Auth guard ── */
     if (sessionStorage.getItem('loggedIn') !== 'true') {
       window.location.href = 'index.html';
