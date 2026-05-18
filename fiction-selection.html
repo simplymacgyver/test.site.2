@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Fiction Site Selection</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      min-height: 100vh;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: #0d1b2e;
+      color: #e0eeff;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* ── Header ── */
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 32px;
+      height: 64px;
+      background: rgba(10, 22, 48, 0.95);
+      border-bottom: 1px solid rgba(80, 160, 255, 0.2);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      backdrop-filter: blur(10px);
+    }
+
+    .header-left { display: flex; align-items: center; gap: 14px; }
+    .logo-icon { font-size: 24px; }
+    .brand { font-size: 1.15rem; font-weight: 700; color: #7ec8ff; }
+
+    .breadcrumb {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.82rem;
+      color: rgba(140, 190, 255, 0.6);
+    }
+    .breadcrumb a {
+      color: rgba(140, 190, 255, 0.6);
+      text-decoration: none;
+      transition: color 0.2s;
+    }
+    .breadcrumb a:hover { color: #7ec8ff; }
+    .breadcrumb span { color: rgba(140,190,255,0.35); }
+
+    .btn-back {
+      background: rgba(80, 160, 255, 0.1);
+      color: #90c8ff;
+      border: 1px solid rgba(80, 160, 255, 0.25);
+      border-radius: 8px;
+      padding: 8px 16px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .btn-back:hover { background: rgba(80, 160, 255, 0.2); }
+
+    /* ── Main ── */
+    main {
+      flex: 1;
+      padding: 48px 32px;
+      max-width: 900px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    .page-title {
+      text-align: center;
+      margin-bottom: 10px;
+    }
+    .page-title h1 {
+      font-size: 2rem;
+      font-weight: 700;
+      color: #e8f4ff;
+    }
+    .page-title p {
+      color: rgba(150, 200, 255, 0.6);
+      font-size: 0.9rem;
+      margin-top: 8px;
+    }
+
+    /* ── Instruction hint ── */
+    .hint {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      margin: 28px 0 36px;
+      padding: 14px 24px;
+      background: rgba(21, 101, 192, 0.15);
+      border: 1px solid rgba(80, 160, 255, 0.2);
+      border-radius: 12px;
+      font-size: 0.85rem;
+      color: rgba(160, 210, 255, 0.75);
+    }
+    .hint-icon { font-size: 18px; }
+
+    /* ── Site grid ── */
+    .site-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+      gap: 14px;
+      margin-bottom: 36px;
+    }
+
+    .site-btn {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 18px 20px;
+      background: rgba(16, 36, 70, 0.65);
+      border: 1px solid rgba(80, 160, 255, 0.18);
+      border-radius: 14px;
+      color: #cce6ff;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s, transform 0.12s, box-shadow 0.15s;
+      text-align: left;
+      position: relative;
+      outline: none;
+      width: 100%;
+    }
+
+    .site-btn:hover {
+      background: rgba(21, 101, 192, 0.3);
+      border-color: rgba(80, 160, 255, 0.4);
+      transform: translateY(-2px);
+    }
+
+    .site-btn.selected {
+      background: linear-gradient(135deg, rgba(21, 101, 192, 0.55), rgba(13, 71, 161, 0.45));
+      border-color: #42a5f5;
+      box-shadow: 0 0 0 3px rgba(66, 165, 245, 0.2), 0 6px 20px rgba(21, 101, 192, 0.4);
+      transform: translateY(-2px);
+    }
+
+    .site-btn.unavailable {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+    .site-btn.unavailable:hover {
+      transform: none;
+      background: rgba(16, 36, 70, 0.65);
+      border-color: rgba(80, 160, 255, 0.18);
+    }
+
+    .site-num {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: rgba(66, 165, 245, 0.15);
+      border: 1px solid rgba(66, 165, 245, 0.3);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: #7ec8ff;
+      flex-shrink: 0;
+      transition: background 0.15s;
+    }
+
+    .site-btn.selected .site-num {
+      background: rgba(66, 165, 245, 0.35);
+      border-color: #42a5f5;
+      color: #fff;
+    }
+
+    .site-label { flex: 1; }
+    .site-name { font-size: 0.93rem; font-weight: 600; }
+    .site-sub  { font-size: 0.72rem; color: rgba(140,190,255,0.5); margin-top: 2px; }
+
+    .site-check {
+      font-size: 18px;
+      opacity: 0;
+      transition: opacity 0.15s;
+      flex-shrink: 0;
+    }
+    .site-btn.selected .site-check { opacity: 1; }
+
+    /* ── Enter button ── */
+    .enter-row {
+      display: flex;
+      justify-content: center;
+    }
+
+    .btn-enter {
+      padding: 14px 48px;
+      background: linear-gradient(135deg, #1565c0, #0d47a1);
+      color: white;
+      border: none;
+      border-radius: 12px;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      letter-spacing: 0.5px;
+      transition: background 0.2s, transform 0.1s, box-shadow 0.2s, opacity 0.2s;
+      box-shadow: 0 4px 20px rgba(21, 101, 192, 0.5);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      opacity: 0.4;
+      pointer-events: none;
+    }
+
+    .btn-enter.active {
+      opacity: 1;
+      pointer-events: all;
+    }
+
+    .btn-enter.active:hover {
+      background: linear-gradient(135deg, #1976d2, #1565c0);
+      box-shadow: 0 6px 28px rgba(25, 118, 210, 0.6);
+      transform: translateY(-1px);
+    }
+
+    .btn-enter.active:active { transform: scale(0.98); }
+
+    /* ── Coming soon toast ── */
+    .toast {
+      position: fixed;
+      bottom: 32px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: rgba(12, 28, 55, 0.98);
+      border: 1px solid rgba(80,160,255,0.3);
+      border-radius: 12px;
+      padding: 14px 24px;
+      font-size: 0.88rem;
+      color: #cde0ff;
+      z-index: 300;
+      opacity: 0;
+      transition: opacity 0.3s, transform 0.3s;
+      pointer-events: none;
+    }
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="header-left">
+      <span class="logo-icon">📖</span>
+      <span class="brand">Fiction Site</span>
+    </div>
+    <div class="breadcrumb">
+      <a href="dashboard.html">Dashboard</a>
+      <span>›</span>
+      <span style="color:#7ec8ff">Fiction Site Selection</span>
+    </div>
+    <a href="dashboard.html" class="btn-back">← Back</a>
+  </header>
+
+  <main>
+    <div class="page-title">
+      <h1>📖 Fiction Site Selection</h1>
+      <p>Select a site below, then press <strong>Enter</strong> to open it.</p>
+    </div>
+
+    <div class="hint">
+      <span class="hint-icon">💡</span>
+      Click a site to select it, then click the <strong>Enter</strong> button to proceed.
+    </div>
+
+    <div class="site-grid" id="siteGrid"></div>
+
+    <div class="enter-row">
+      <button class="btn-enter" id="enterBtn" disabled>
+        <span>Enter</span>
+        <span>→</span>
+      </button>
+    </div>
+  </main>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    if (sessionStorage.getItem('loggedIn') !== 'true') {
+      window.location.href = 'index.html';
+    }
+
+    const sites = Array.from({ length: 10 }, (_, i) => ({
+      number: i + 1,
+      name: `Fictional Site #${i + 1}`,
+      available: i === 0,
+      url: i === 0 ? 'fictional-site-1.html' : null,
+    }));
+
+    let selectedIndex = null;
+    const grid = document.getElementById('siteGrid');
+    const enterBtn = document.getElementById('enterBtn');
+
+    sites.forEach((site, i) => {
+      const btn = document.createElement('button');
+      btn.className = 'site-btn' + (site.available ? '' : ' unavailable');
+      btn.innerHTML = `
+        <div class="site-num">${site.number}</div>
+        <div class="site-label">
+          <div class="site-name">${site.name}</div>
+          <div class="site-sub">${site.available ? 'Available' : 'Coming soon'}</div>
+        </div>
+        <span class="site-check">✓</span>
+      `;
+
+      btn.addEventListener('click', () => {
+        if (!site.available) {
+          showToast(`${site.name} is not available yet.`);
+          return;
+        }
+        selectedIndex = i;
+        document.querySelectorAll('.site-btn').forEach(b => b.classList.remove('selected'));
+        btn.classList.add('selected');
+        enterBtn.classList.add('active');
+        enterBtn.removeAttribute('disabled');
+      });
+
+      grid.appendChild(btn);
+    });
+
+    enterBtn.addEventListener('click', () => {
+      if (selectedIndex === null) return;
+      const site = sites[selectedIndex];
+      if (site.url) window.location.href = site.url;
+    });
+
+    /* keyboard Enter shortcut */
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Enter' && selectedIndex !== null) {
+        enterBtn.click();
+      }
+    });
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.add('show');
+      setTimeout(() => t.classList.remove('show'), 2500);
+    }
+  </script>
+</body>
+</html>

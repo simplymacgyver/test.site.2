@@ -1,0 +1,685 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Fictional Site #1</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      min-height: 100vh;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: #0d1b2e;
+      color: #e0eeff;
+      display: flex;
+      flex-direction: column;
+    }
+
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 32px;
+      height: 64px;
+      background: rgba(10, 22, 48, 0.95);
+      border-bottom: 1px solid rgba(80, 160, 255, 0.2);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      backdrop-filter: blur(10px);
+    }
+
+    .header-left { display: flex; align-items: center; gap: 14px; }
+    .logo-icon { font-size: 22px; }
+    .brand { font-size: 1.1rem; font-weight: 700; color: #7ec8ff; }
+
+    .breadcrumb {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.82rem;
+      color: rgba(140,190,255,0.6);
+    }
+    .breadcrumb a {
+      color: rgba(140,190,255,0.6);
+      text-decoration: none;
+      transition: color 0.2s;
+    }
+    .breadcrumb a:hover { color: #7ec8ff; }
+    .breadcrumb span.sep { color: rgba(140,190,255,0.3); }
+    .breadcrumb span.current { color: #7ec8ff; }
+
+    .btn-back {
+      background: rgba(80,160,255,0.1);
+      color: #90c8ff;
+      border: 1px solid rgba(80,160,255,0.25);
+      border-radius: 8px;
+      padding: 8px 16px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: background 0.2s;
+    }
+    .btn-back:hover { background: rgba(80,160,255,0.2); }
+
+    main {
+      flex: 1;
+      padding: 40px 32px 56px;
+      max-width: 1100px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    .page-header {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 36px;
+    }
+    .page-header-icon {
+      width: 52px;
+      height: 52px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, rgba(21,101,192,0.5), rgba(13,71,161,0.4));
+      border: 1px solid rgba(80,160,255,0.3);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 24px;
+    }
+    .page-header-text h1 { font-size: 1.7rem; font-weight: 700; color: #e8f4ff; }
+    .page-header-text p  { font-size: 0.85rem; color: rgba(150,200,255,0.6); margin-top: 4px; }
+
+    /* Status badge */
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 12px;
+      border-radius: 20px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      background: rgba(76,175,80,0.15);
+      border: 1px solid rgba(76,175,80,0.35);
+      color: #81c784;
+      margin-left: auto;
+    }
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #66bb6a;
+      animation: pulse 2s ease-in-out infinite;
+    }
+    @keyframes pulse {
+      0%,100% { opacity: 1; transform: scale(1); }
+      50%      { opacity: 0.5; transform: scale(0.85); }
+    }
+
+    /* ── Provisions grid ── */
+    .provisions-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+      gap: 20px;
+    }
+
+    .provision-card {
+      background: rgba(16,36,70,0.65);
+      border: 1px solid rgba(80,160,255,0.15);
+      border-radius: 16px;
+      padding: 24px;
+      transition: border-color 0.2s, transform 0.15s;
+    }
+    .provision-card:hover {
+      border-color: rgba(80,160,255,0.32);
+      transform: translateY(-2px);
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+    .card-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: rgba(66,165,245,0.12);
+      border: 1px solid rgba(66,165,245,0.2);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      flex-shrink: 0;
+    }
+    .card-title {
+      font-size: 0.8rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.9px;
+      color: rgba(140,190,255,0.7);
+    }
+
+    /* Input field */
+    .field-input {
+      width: 100%;
+      background: rgba(255,255,255,0.06);
+      border: 1px solid rgba(80,160,255,0.25);
+      border-radius: 10px;
+      color: #e0eeff;
+      font-size: 0.92rem;
+      padding: 11px 14px;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+      font-family: inherit;
+    }
+    .field-input::placeholder { color: rgba(160,210,255,0.3); }
+    .field-input:focus {
+      border-color: rgba(66,165,245,0.6);
+      box-shadow: 0 0 0 3px rgba(66,165,245,0.12);
+    }
+
+    .field-label {
+      font-size: 0.75rem;
+      color: rgba(140,190,255,0.55);
+      margin-bottom: 6px;
+    }
+
+    .field-row { margin-bottom: 12px; }
+    .field-row:last-child { margin-bottom: 0; }
+
+    /* Toggle */
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 0;
+      border-bottom: 1px solid rgba(80,160,255,0.08);
+    }
+    .toggle-row:last-child { border-bottom: none; padding-bottom: 0; }
+
+    .toggle-label { font-size: 0.88rem; color: #b8d4f0; }
+    .toggle-sub   { font-size: 0.73rem; color: rgba(130,180,240,0.5); margin-top: 2px; }
+
+    .toggle {
+      position: relative;
+      width: 44px;
+      height: 24px;
+      flex-shrink: 0;
+    }
+    .toggle input { opacity: 0; width: 0; height: 0; }
+    .slider {
+      position: absolute;
+      inset: 0;
+      background: rgba(80,100,140,0.4);
+      border-radius: 24px;
+      cursor: pointer;
+      transition: background 0.25s;
+      border: 1px solid rgba(80,160,255,0.2);
+    }
+    .slider::before {
+      content: '';
+      position: absolute;
+      width: 18px;
+      height: 18px;
+      left: 2px;
+      top: 2px;
+      background: #90a4c8;
+      border-radius: 50%;
+      transition: transform 0.25s, background 0.25s;
+    }
+    .toggle input:checked + .slider { background: rgba(33,150,243,0.5); border-color: #42a5f5; }
+    .toggle input:checked + .slider::before { transform: translateX(20px); background: #42a5f5; }
+
+    /* Devices list */
+    .device-list { display: flex; flex-direction: column; gap: 8px; }
+    .device-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 9px 12px;
+      background: rgba(255,255,255,0.04);
+      border-radius: 8px;
+      font-size: 0.84rem;
+      color: #b8d4f0;
+    }
+    .device-dot {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      background: #66bb6a;
+      flex-shrink: 0;
+    }
+    .device-dot.offline { background: #ef5350; }
+    .device-name { flex: 1; }
+    .device-status { font-size: 0.72rem; color: rgba(130,180,240,0.5); }
+
+    /* Alerts */
+    .alert-list { display: flex; flex-direction: column; gap: 8px; }
+    .alert-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      font-size: 0.83rem;
+      border-left: 3px solid;
+    }
+    .alert-item.warning {
+      background: rgba(255,152,0,0.08);
+      border-color: #ffa726;
+      color: #ffe0a0;
+    }
+    .alert-item.info {
+      background: rgba(66,165,245,0.08);
+      border-color: #42a5f5;
+      color: #b3d9ff;
+    }
+    .alert-icon { font-size: 15px; flex-shrink: 0; margin-top: 1px; }
+    .alert-text { line-height: 1.4; }
+    .alert-ts { font-size: 0.70rem; color: rgba(180,210,255,0.4); margin-top: 3px; }
+
+    /* Maintenance */
+    .maint-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 0;
+      border-bottom: 1px solid rgba(80,160,255,0.08);
+    }
+    .maint-item:last-child { border-bottom: none; }
+    .maint-label { font-size: 0.85rem; color: #b8d4f0; }
+    .maint-date  { font-size: 0.78rem; color: rgba(130,190,255,0.55); }
+    .maint-badge {
+      font-size: 0.7rem;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 20px;
+    }
+    .maint-badge.scheduled {
+      background: rgba(33,150,243,0.15);
+      border: 1px solid rgba(33,150,243,0.3);
+      color: #64b5f6;
+    }
+    .maint-badge.pending {
+      background: rgba(255,152,0,0.15);
+      border: 1px solid rgba(255,152,0,0.3);
+      color: #ffb74d;
+    }
+
+    .btn-add-maint {
+      margin-top: 14px;
+      width: 100%;
+      padding: 9px;
+      background: rgba(80,160,255,0.07);
+      border: 1px dashed rgba(80,160,255,0.25);
+      border-radius: 8px;
+      color: rgba(140,190,255,0.55);
+      font-size: 0.82rem;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+    .btn-add-maint:hover { background: rgba(80,160,255,0.14); }
+
+    /* Export */
+    .export-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .export-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 7px;
+      padding: 16px 10px;
+      background: rgba(255,255,255,0.04);
+      border: 1px solid rgba(80,160,255,0.15);
+      border-radius: 10px;
+      color: #a0c8f0;
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s, transform 0.12s;
+    }
+    .export-btn:hover {
+      background: rgba(21,101,192,0.25);
+      border-color: rgba(80,160,255,0.35);
+      transform: translateY(-1px);
+    }
+    .export-btn:active { transform: scale(0.97); }
+    .export-btn-icon { font-size: 22px; }
+
+    /* Save bar */
+    .save-bar {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      padding: 14px 32px;
+      background: rgba(10,22,48,0.97);
+      border-top: 1px solid rgba(80,160,255,0.2);
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 12px;
+      backdrop-filter: blur(10px);
+      z-index: 50;
+    }
+    .save-hint { font-size: 0.8rem; color: rgba(140,190,255,0.5); margin-right: auto; }
+    .btn-save {
+      padding: 10px 32px;
+      background: linear-gradient(135deg, #1565c0, #0d47a1);
+      color: white;
+      border: none;
+      border-radius: 10px;
+      font-size: 0.92rem;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 4px 16px rgba(21,101,192,0.45);
+      transition: background 0.2s, transform 0.1s;
+    }
+    .btn-save:hover { background: linear-gradient(135deg, #1976d2, #1565c0); }
+    .btn-save:active { transform: scale(0.98); }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 80px;
+      left: 50%;
+      transform: translateX(-50%) translateY(10px);
+      background: rgba(76,175,80,0.15);
+      border: 1px solid rgba(76,175,80,0.4);
+      border-radius: 10px;
+      padding: 12px 24px;
+      font-size: 0.86rem;
+      color: #a5d6a7;
+      z-index: 300;
+      opacity: 0;
+      transition: opacity 0.3s, transform 0.3s;
+      pointer-events: none;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="header-left">
+      <span class="logo-icon">📖</span>
+      <span class="brand">Fictional Site #1</span>
+    </div>
+    <div class="breadcrumb">
+      <a href="dashboard.html">Dashboard</a>
+      <span class="sep">›</span>
+      <a href="fiction-selection.html">Fiction Site Selection</a>
+      <span class="sep">›</span>
+      <span class="current">Fictional Site #1</span>
+    </div>
+    <a href="fiction-selection.html" class="btn-back">← Back</a>
+  </header>
+
+  <main>
+    <div class="page-header">
+      <div class="page-header-icon">📖</div>
+      <div class="page-header-text">
+        <h1>Fictional Site #1</h1>
+        <p>Provisions &amp; configuration panel</p>
+      </div>
+      <div class="status-badge">
+        <div class="status-dot"></div>
+        Online
+      </div>
+    </div>
+
+    <div class="provisions-grid">
+
+      <!-- Location -->
+      <div class="provision-card">
+        <div class="card-header">
+          <div class="card-icon">📍</div>
+          <div class="card-title">Location</div>
+        </div>
+        <div class="field-row">
+          <div class="field-label">Site Name / Address</div>
+          <input class="field-input" type="text" placeholder="e.g. Northern District, Block 4" />
+        </div>
+        <div class="field-row">
+          <div class="field-label">Region</div>
+          <input class="field-input" type="text" placeholder="e.g. Tel Aviv, Israel" />
+        </div>
+        <div class="field-row">
+          <div class="field-label">Zone</div>
+          <input class="field-input" type="text" placeholder="e.g. Zone A" />
+        </div>
+      </div>
+
+      <!-- GPS Coordinates -->
+      <div class="provision-card">
+        <div class="card-header">
+          <div class="card-icon">🛰️</div>
+          <div class="card-title">GPS Coordinates</div>
+        </div>
+        <div class="field-row">
+          <div class="field-label">Latitude</div>
+          <input class="field-input" type="text" id="gpsLat" placeholder="e.g. 32.0853" />
+        </div>
+        <div class="field-row">
+          <div class="field-label">Longitude</div>
+          <input class="field-input" type="text" id="gpsLng" placeholder="e.g. 34.7818" />
+        </div>
+        <button class="btn-add-maint" id="detectGPS" style="margin-top:10px">
+          📡 Auto-detect my coordinates
+        </button>
+      </div>
+
+      <!-- Notifications -->
+      <div class="provision-card">
+        <div class="card-header">
+          <div class="card-icon">🔔</div>
+          <div class="card-title">Notifications</div>
+        </div>
+        <div class="toggle-row">
+          <div>
+            <div class="toggle-label">Email Alerts</div>
+            <div class="toggle-sub">Send critical alerts via email</div>
+          </div>
+          <label class="toggle"><input type="checkbox" checked /><span class="slider"></span></label>
+        </div>
+        <div class="toggle-row">
+          <div>
+            <div class="toggle-label">SMS Alerts</div>
+            <div class="toggle-sub">Send SMS for urgent events</div>
+          </div>
+          <label class="toggle"><input type="checkbox" /><span class="slider"></span></label>
+        </div>
+        <div class="toggle-row">
+          <div>
+            <div class="toggle-label">Push Notifications</div>
+            <div class="toggle-sub">In-app push alerts</div>
+          </div>
+          <label class="toggle"><input type="checkbox" checked /><span class="slider"></span></label>
+        </div>
+        <div class="toggle-row">
+          <div>
+            <div class="toggle-label">Weekly Report</div>
+            <div class="toggle-sub">Automated weekly summary</div>
+          </div>
+          <label class="toggle"><input type="checkbox" checked /><span class="slider"></span></label>
+        </div>
+      </div>
+
+      <!-- Devices Connected -->
+      <div class="provision-card">
+        <div class="card-header">
+          <div class="card-icon">🔌</div>
+          <div class="card-title">Devices Connected</div>
+        </div>
+        <div class="device-list">
+          <div class="device-item">
+            <div class="device-dot"></div>
+            <div class="device-name">Sensor Unit A1</div>
+            <div class="device-status">Online · 2ms</div>
+          </div>
+          <div class="device-item">
+            <div class="device-dot"></div>
+            <div class="device-name">Gateway Node B</div>
+            <div class="device-status">Online · 5ms</div>
+          </div>
+          <div class="device-item">
+            <div class="device-dot offline"></div>
+            <div class="device-name">Camera Unit C3</div>
+            <div class="device-status">Offline</div>
+          </div>
+          <div class="device-item">
+            <div class="device-dot"></div>
+            <div class="device-name">Control Panel D</div>
+            <div class="device-status">Online · 1ms</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Alerts -->
+      <div class="provision-card">
+        <div class="card-header">
+          <div class="card-icon">⚠️</div>
+          <div class="card-title">Alerts</div>
+        </div>
+        <div class="alert-list">
+          <div class="alert-item warning">
+            <div class="alert-icon">⚠️</div>
+            <div>
+              <div class="alert-text">Camera Unit C3 has gone offline.</div>
+              <div class="alert-ts">Today · 08:14 AM</div>
+            </div>
+          </div>
+          <div class="alert-item info">
+            <div class="alert-icon">ℹ️</div>
+            <div>
+              <div class="alert-text">Scheduled maintenance due in 3 days.</div>
+              <div class="alert-ts">Today · 07:00 AM</div>
+            </div>
+          </div>
+          <div class="alert-item info">
+            <div class="alert-icon">ℹ️</div>
+            <div>
+              <div class="alert-text">Firmware update available for Gateway Node B.</div>
+              <div class="alert-ts">Yesterday · 11:30 PM</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Scheduled Maintenance -->
+      <div class="provision-card">
+        <div class="card-header">
+          <div class="card-icon">🔧</div>
+          <div class="card-title">Scheduled Maintenance</div>
+        </div>
+        <div class="maint-item">
+          <div>
+            <div class="maint-label">Full System Check</div>
+            <div class="maint-date">May 21, 2026</div>
+          </div>
+          <div class="maint-badge scheduled">Scheduled</div>
+        </div>
+        <div class="maint-item">
+          <div>
+            <div class="maint-label">Camera Unit C3 Repair</div>
+            <div class="maint-date">May 19, 2026</div>
+          </div>
+          <div class="maint-badge pending">Pending</div>
+        </div>
+        <div class="maint-item">
+          <div>
+            <div class="maint-label">Firmware Update</div>
+            <div class="maint-date">May 25, 2026</div>
+          </div>
+          <div class="maint-badge scheduled">Scheduled</div>
+        </div>
+        <button class="btn-add-maint">+ Add Maintenance Task</button>
+      </div>
+
+      <!-- Export Data -->
+      <div class="provision-card">
+        <div class="card-header">
+          <div class="card-icon">📤</div>
+          <div class="card-title">Export Data</div>
+        </div>
+        <div class="export-grid">
+          <button class="export-btn" onclick="exportData('CSV')">
+            <span class="export-btn-icon">📄</span>
+            Export CSV
+          </button>
+          <button class="export-btn" onclick="exportData('PDF')">
+            <span class="export-btn-icon">📑</span>
+            Export PDF
+          </button>
+          <button class="export-btn" onclick="exportData('JSON')">
+            <span class="export-btn-icon">🗂️</span>
+            Export JSON
+          </button>
+          <button class="export-btn" onclick="exportData('Excel')">
+            <span class="export-btn-icon">📊</span>
+            Export Excel
+          </button>
+        </div>
+        <div style="margin-top:14px">
+          <div class="field-label">Date Range</div>
+          <input class="field-input" type="date" style="margin-bottom:8px" />
+          <input class="field-input" type="date" />
+        </div>
+      </div>
+
+    </div>
+  </main>
+
+  <!-- Save bar -->
+  <div class="save-bar">
+    <span class="save-hint">💡 Changes are not saved automatically.</span>
+    <button class="btn-save" onclick="saveChanges()">Save Changes</button>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    if (sessionStorage.getItem('loggedIn') !== 'true') {
+      window.location.href = 'index.html';
+    }
+
+    /* Auto-detect GPS */
+    document.getElementById('detectGPS').addEventListener('click', () => {
+      if (!navigator.geolocation) {
+        showToast('Geolocation not supported by this browser.', 'warn');
+        return;
+      }
+      navigator.geolocation.getCurrentPosition(pos => {
+        document.getElementById('gpsLat').value = pos.coords.latitude.toFixed(6);
+        document.getElementById('gpsLng').value = pos.coords.longitude.toFixed(6);
+        showToast('✅ Coordinates detected successfully!');
+      }, () => {
+        showToast('⚠️ Location access denied.', 'warn');
+      });
+    });
+
+    function saveChanges() {
+      showToast('✅ Changes saved successfully!');
+    }
+
+    function exportData(format) {
+      showToast(`📤 Exporting data as ${format}…`);
+    }
+
+    function showToast(msg, type) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.style.background = type === 'warn' ? 'rgba(255,152,0,0.15)' : 'rgba(76,175,80,0.15)';
+      t.style.borderColor = type === 'warn' ? 'rgba(255,152,0,0.4)' : 'rgba(76,175,80,0.4)';
+      t.style.color = type === 'warn' ? '#ffcc80' : '#a5d6a7';
+      t.classList.add('show');
+      setTimeout(() => t.classList.remove('show'), 2800);
+    }
+  </script>
+</body>
+</html>
