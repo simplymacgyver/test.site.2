@@ -1,0 +1,659 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sensor Detail</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-date-fns/dist/chartjs-adapter-date-fns.bundle.min.js"></script>
+  <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      min-height: 100vh;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: #0d1b2e;
+      color: #e0eeff;
+      display: flex;
+      flex-direction: column;
+    }
+
+    header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 32px; height: 64px;
+      background: rgba(10,22,48,0.95);
+      border-bottom: 1px solid rgba(80,160,255,0.2);
+      position: sticky; top: 0; z-index: 100; backdrop-filter: blur(10px);
+    }
+    .header-left { display: flex; align-items: center; gap: 14px; }
+    .brand { font-size: 1.1rem; font-weight: 700; color: #7ec8ff; }
+
+    .breadcrumb {
+      display: flex; align-items: center; gap: 8px;
+      font-size: 0.82rem; color: rgba(140,190,255,0.6);
+    }
+    .breadcrumb a { color: rgba(140,190,255,0.6); text-decoration: none; transition: color 0.2s; }
+    .breadcrumb a:hover { color: #7ec8ff; }
+    .breadcrumb .sep { color: rgba(140,190,255,0.3); }
+    .breadcrumb .current { color: #7ec8ff; }
+
+    .btn-back {
+      background: rgba(80,160,255,0.1); color: #90c8ff;
+      border: 1px solid rgba(80,160,255,0.25); border-radius: 8px;
+      padding: 8px 18px; font-size: 0.85rem; font-weight: 600;
+      cursor: pointer; text-decoration: none;
+      display: inline-flex; align-items: center; gap: 6px;
+      transition: background 0.2s;
+    }
+    .btn-back:hover { background: rgba(80,160,255,0.2); }
+
+    main {
+      flex: 1;
+      padding: 36px 32px 60px;
+      max-width: 1300px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    /* ── Page title row ── */
+    .page-header {
+      display: flex; align-items: center; gap: 14px;
+      margin-bottom: 28px; flex-wrap: wrap;
+    }
+    .page-header-icon {
+      width: 48px; height: 48px; border-radius: 12px;
+      background: linear-gradient(135deg, rgba(21,101,192,0.5), rgba(13,71,161,0.4));
+      border: 1px solid rgba(80,160,255,0.3);
+      display: flex; align-items: center; justify-content: center; font-size: 22px;
+    }
+    .page-header h1 { font-size: 1.55rem; font-weight: 700; color: #e8f4ff; }
+    .page-header p  { font-size: 0.82rem; color: rgba(150,200,255,0.6); margin-top: 3px; }
+
+    .header-pills { display: flex; gap: 10px; margin-left: auto; flex-wrap: wrap; align-items: center; }
+
+    .pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 5px 13px; border-radius: 20px; font-size: 0.75rem; font-weight: 600;
+      border: 1px solid rgba(80,160,255,0.2); background: rgba(16,36,70,0.7);
+      color: rgba(160,200,255,0.8);
+    }
+    .pill-dot { width: 7px; height: 7px; border-radius: 50%; background: #ffb74d; transition: background 0.3s; }
+
+    /* ── Stats row ── */
+    .stats-row {
+      display: grid;
+      grid-template-columns: 200px repeat(4, 1fr);
+      gap: 14px;
+      margin-bottom: 22px;
+    }
+    @media (max-width: 900px) { .stats-row { grid-template-columns: 1fr 1fr; } }
+
+    .stat-card {
+      background: rgba(16,36,70,0.65);
+      border: 1px solid rgba(80,160,255,0.15);
+      border-radius: 14px; padding: 18px 20px;
+      transition: border-color 0.2s;
+    }
+    .stat-card:hover { border-color: rgba(80,160,255,0.32); }
+
+    .current-card {
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      background: linear-gradient(135deg, rgba(21,101,192,0.3), rgba(13,71,161,0.2));
+      border-color: rgba(80,160,255,0.3);
+      text-align: center;
+    }
+    .current-value {
+      font-size: 2.8rem; font-weight: 800; color: #7ec8ff;
+      letter-spacing: -1px; line-height: 1;
+      transition: color 0.3s;
+    }
+    .current-value.updated { color: #a5d6a7; }
+    .current-unit  { font-size: 0.78rem; color: rgba(140,190,255,0.6); margin-top: 5px; }
+    .current-label { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.8px; color: rgba(120,170,240,0.5); margin-top: 4px; }
+
+    .stat-label { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.8px; color: rgba(120,170,240,0.5); margin-bottom: 8px; }
+    .stat-value { font-size: 1.5rem; font-weight: 700; color: #b8d4f0; }
+    .stat-sub   { font-size: 0.72rem; color: rgba(120,170,240,0.45); margin-top: 3px; }
+
+    /* ── Controls row ── */
+    .controls-row {
+      display: flex; align-items: center; gap: 14px;
+      flex-wrap: wrap;
+      margin-bottom: 18px;
+      padding: 16px 20px;
+      background: rgba(16,36,70,0.55);
+      border: 1px solid rgba(80,160,255,0.12);
+      border-radius: 14px;
+    }
+
+    .ctrl-group {
+      display: flex; flex-direction: column; gap: 5px; min-width: 130px;
+    }
+    .ctrl-label {
+      font-size: 0.68rem; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 0.8px; color: rgba(130,180,240,0.6);
+    }
+    .ctrl-select {
+      background: rgba(255,255,255,0.07);
+      border: 1px solid rgba(80,160,255,0.25);
+      border-radius: 8px; color: #e0eeff;
+      font-size: 0.88rem; padding: 8px 12px;
+      outline: none; cursor: pointer; font-family: inherit;
+      transition: border-color 0.2s;
+    }
+    .ctrl-select:focus { border-color: rgba(66,165,245,0.6); }
+    .ctrl-select option { background: #0d2040; }
+
+    .controls-divider { width: 1px; height: 44px; background: rgba(80,160,255,0.12); margin: 0 4px; }
+
+    .btn-ctrl {
+      padding: 9px 18px; border-radius: 8px; font-size: 0.83rem; font-weight: 600;
+      cursor: pointer; border: 1px solid; transition: background 0.15s, transform 0.1s;
+      display: flex; align-items: center; gap: 6px; align-self: flex-end;
+    }
+    .btn-ctrl:active { transform: scale(0.97); }
+    .btn-clear { background: rgba(239,83,80,0.1); border-color: rgba(239,83,80,0.3); color: #ef9a9a; }
+    .btn-clear:hover { background: rgba(239,83,80,0.22); }
+    .btn-simulate { background: rgba(76,175,80,0.1); border-color: rgba(76,175,80,0.3); color: #a5d6a7; }
+    .btn-simulate:hover { background: rgba(76,175,80,0.22); }
+    .btn-simulate.active { background: rgba(76,175,80,0.25); border-color: #66bb6a; color: #81c784; }
+
+    /* ── Chart card ── */
+    .chart-card {
+      background: rgba(16,36,70,0.65);
+      border: 1px solid rgba(80,160,255,0.15);
+      border-radius: 16px; padding: 24px;
+      margin-bottom: 0;
+      position: relative;
+    }
+    .chart-title-row {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 16px; flex-wrap: wrap; gap: 10px;
+    }
+    .chart-title { font-size: 0.8rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.9px; color: rgba(140,190,255,0.7); }
+    .chart-legend { display: flex; gap: 16px; }
+    .legend-item { display: flex; align-items: center; gap: 6px; font-size: 0.76rem; color: rgba(140,190,255,0.6); }
+    .legend-line { width: 20px; height: 3px; border-radius: 2px; }
+
+    .chart-wrap { position: relative; height: 380px; }
+
+    /* ── No data overlay ── */
+    .no-data-overlay {
+      position: absolute; inset: 0;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      background: rgba(13,27,46,0.7); border-radius: 10px;
+      color: rgba(140,190,255,0.45); font-size: 0.9rem; gap: 10px;
+      pointer-events: none;
+    }
+    .no-data-overlay.hidden { display: none; }
+    .no-data-icon { font-size: 32px; }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="header-left">
+      <span style="font-size:22px">📡</span>
+      <span class="brand" id="headerBrand">Sensor Unit</span>
+    </div>
+    <div class="breadcrumb">
+      <a href="dashboard.html">Dashboard</a>
+      <span class="sep">›</span>
+      <a href="fiction-selection.html">Fiction Site Selection</a>
+      <span class="sep">›</span>
+      <a href="fictional-site-1.html" id="breadSite">Fictional Site #1</a>
+      <span class="sep">›</span>
+      <span class="current" id="breadSensor">Sensor Unit</span>
+    </div>
+    <a href="fictional-site-1.html" class="btn-back">← Back to Fictional Site #1</a>
+  </header>
+
+  <main>
+
+    <!-- Page title -->
+    <div class="page-header">
+      <div class="page-header-icon">📡</div>
+      <div>
+        <h1 id="pageTitle">Sensor Unit — Live Data</h1>
+        <p id="pageSubtitle">Real-time readings via MQTT · broker.hivemq.com</p>
+      </div>
+      <div class="header-pills">
+        <div class="pill">
+          <div class="pill-dot" id="mqttDot"></div>
+          <span id="mqttStatusText">Connecting…</span>
+        </div>
+        <div class="pill" id="sensorOnlinePill" style="border-color:rgba(239,83,80,0.3);color:#ef9a9a">
+          <div class="pill-dot" style="background:#ef5350"></div>
+          <span>Sensor Offline</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Stats -->
+    <div class="stats-row">
+      <div class="stat-card current-card">
+        <div class="current-value" id="currentVal">--</div>
+        <div class="current-unit">units</div>
+        <div class="current-label">Current Reading</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Minimum</div>
+        <div class="stat-value" id="statMin">--</div>
+        <div class="stat-sub">since page load</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Maximum</div>
+        <div class="stat-value" id="statMax">--</div>
+        <div class="stat-sub">since page load</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Average</div>
+        <div class="stat-value" id="statAvg">--</div>
+        <div class="stat-sub">all samples</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Total Samples</div>
+        <div class="stat-value" id="statCount">0</div>
+        <div class="stat-sub" id="statRSSI">RSSI: --</div>
+      </div>
+    </div>
+
+    <!-- Controls -->
+    <div class="controls-row">
+      <div class="ctrl-group">
+        <span class="ctrl-label">Time Scale</span>
+        <select class="ctrl-select" id="timeScaleSel" onchange="onTimeScaleChange()">
+          <option value="msec">Milliseconds (10 s)</option>
+          <option value="seconds" selected>Seconds (2 min)</option>
+          <option value="minutes">Minutes (1 hr)</option>
+          <option value="hours">Hours (24 hr)</option>
+          <option value="days">Days (30 d)</option>
+          <option value="months">Months (1 yr)</option>
+        </select>
+      </div>
+
+      <div class="ctrl-group">
+        <span class="ctrl-label">Moving Average</span>
+        <select class="ctrl-select" id="movingAvgSel" onchange="onMAChange()">
+          <!-- Populated by JS: 1–20 -->
+        </select>
+      </div>
+
+      <div class="ctrl-group">
+        <span class="ctrl-label">Sample Rate</span>
+        <select class="ctrl-select" id="sampleRateSel" onchange="onSampleRateChange()">
+          <!-- Populated by JS: 1, 50, 100…1000 ms -->
+        </select>
+      </div>
+
+      <div class="controls-divider"></div>
+
+      <button class="btn-ctrl btn-simulate" id="simulateBtn" onclick="toggleSimulate()">
+        ▶ Demo Mode
+      </button>
+
+      <button class="btn-ctrl btn-clear" onclick="clearData()">
+        🗑 Clear
+      </button>
+    </div>
+
+    <!-- Chart -->
+    <div class="chart-card">
+      <div class="chart-title-row">
+        <span class="chart-title">📈 Value over Time</span>
+        <div class="chart-legend">
+          <div class="legend-item">
+            <div class="legend-line" style="background:rgba(66,165,245,0.8)"></div>
+            Raw
+          </div>
+          <div class="legend-item">
+            <div class="legend-line" style="background:#ffb74d"></div>
+            Moving Avg
+          </div>
+        </div>
+      </div>
+      <div class="chart-wrap">
+        <canvas id="sensorChart"></canvas>
+        <div class="no-data-overlay" id="noDataOverlay">
+          <div class="no-data-icon">📡</div>
+          <div>Waiting for data…</div>
+          <div style="font-size:0.78rem;opacity:0.6">Enable Demo Mode or connect your ESP32</div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <script>
+    if (sessionStorage.getItem('loggedIn') !== 'true') {
+      window.location.href = 'index.html';
+    }
+
+    /* ── URL params ── */
+    const params     = new URLSearchParams(window.location.search);
+    const SENSOR_ID  = parseInt(params.get('id') || '1');
+    const SENSOR_NAME = `Sensor Unit ${SENSOR_ID}`;
+
+    document.getElementById('headerBrand').textContent   = SENSOR_NAME;
+    document.getElementById('breadSensor').textContent   = SENSOR_NAME;
+    document.getElementById('pageTitle').textContent     = `${SENSOR_NAME} — Live Data`;
+    document.getElementById('pageSubtitle').textContent  = `ID: ESP32-FS1-${String(SENSOR_ID).padStart(3,'0')} · MQTT · broker.hivemq.com`;
+
+    /* ══════════════════════════════════════
+       DATA STORE
+    ══════════════════════════════════════ */
+    const MAX_BUFFER = 5000;
+    const rawBuffer  = [];   // { x: timestamp_ms, y: value }
+
+    let statMin = Infinity, statMax = -Infinity, statSum = 0, statCount = 0;
+    let latestValue = null;
+    let latestRSSI  = null;
+
+    function addPoint(value, timestampMs) {
+      const ts = timestampMs || Date.now();
+      rawBuffer.push({ x: ts, y: value });
+      if (rawBuffer.length > MAX_BUFFER) rawBuffer.shift();
+
+      statMin = Math.min(statMin, value);
+      statMax = Math.max(statMax, value);
+      statSum += value;
+      statCount++;
+      latestValue = value;
+
+      updateStats();
+      updateChart();
+      flashCurrentValue();
+
+      document.getElementById('noDataOverlay').classList.add('hidden');
+    }
+
+    function updateStats() {
+      document.getElementById('currentVal').textContent  = latestValue !== null ? latestValue.toFixed(2) : '--';
+      document.getElementById('statMin').textContent     = statMin !== Infinity  ? statMin.toFixed(2) : '--';
+      document.getElementById('statMax').textContent     = statMax !== -Infinity ? statMax.toFixed(2) : '--';
+      document.getElementById('statAvg').textContent     = statCount > 0         ? (statSum/statCount).toFixed(2) : '--';
+      document.getElementById('statCount').textContent   = statCount;
+      if (latestRSSI !== null) document.getElementById('statRSSI').textContent = `RSSI: ${latestRSSI} dBm`;
+    }
+
+    function flashCurrentValue() {
+      const el = document.getElementById('currentVal');
+      el.classList.add('updated');
+      setTimeout(() => el.classList.remove('updated'), 600);
+    }
+
+    function clearData() {
+      rawBuffer.length = 0;
+      statMin = Infinity; statMax = -Infinity; statSum = 0; statCount = 0;
+      latestValue = null; latestRSSI = null;
+      updateStats();
+      chart.data.datasets[0].data = [];
+      chart.data.datasets[1].data = [];
+      chart.update('none');
+      document.getElementById('noDataOverlay').classList.remove('hidden');
+    }
+
+    /* ══════════════════════════════════════
+       TIME SCALE CONFIG
+    ══════════════════════════════════════ */
+    const TIME_SCALES = {
+      msec:    { window: 10_000,         unit: 'millisecond', stepSize: 1,  fmt: 'HH:mm:ss.SSS' },
+      seconds: { window: 120_000,        unit: 'second',      stepSize: 10, fmt: 'HH:mm:ss'     },
+      minutes: { window: 3_600_000,      unit: 'minute',      stepSize: 5,  fmt: 'HH:mm'        },
+      hours:   { window: 86_400_000,     unit: 'hour',        stepSize: 2,  fmt: 'HH:mm'        },
+      days:    { window: 2_592_000_000,  unit: 'day',         stepSize: 5,  fmt: 'MMM dd'       },
+      months:  { window: 31_536_000_000, unit: 'month',       stepSize: 1,  fmt: 'MMM yyyy'     },
+    };
+
+    let currentScale = 'seconds';
+
+    function getFilteredData() {
+      const scale  = TIME_SCALES[currentScale];
+      const cutoff = Date.now() - scale.window;
+      const pts    = rawBuffer.filter(p => p.x >= cutoff);
+      /* Downsample to max 600 points for performance */
+      if (pts.length <= 600) return pts;
+      const step = Math.ceil(pts.length / 600);
+      return pts.filter((_, i) => i % step === 0);
+    }
+
+    /* ══════════════════════════════════════
+       MOVING AVERAGE
+    ══════════════════════════════════════ */
+    let maWindow = 5;
+
+    function computeMA(pts) {
+      return pts.map((p, i) => {
+        const start = Math.max(0, i - maWindow + 1);
+        const slice = pts.slice(start, i + 1);
+        const avg   = slice.reduce((s, v) => s + v.y, 0) / slice.length;
+        return { x: p.x, y: avg };
+      });
+    }
+
+    /* ══════════════════════════════════════
+       CHART
+    ══════════════════════════════════════ */
+    const ctx = document.getElementById('sensorChart').getContext('2d');
+
+    const chart = new Chart(ctx, {
+      type: 'line',
+      data: {
+        datasets: [
+          {
+            label: 'Raw Value',
+            data: [],
+            borderColor: 'rgba(66,165,245,0.85)',
+            backgroundColor: 'rgba(66,165,245,0.07)',
+            fill: true,
+            tension: 0.3,
+            pointRadius: 2,
+            pointHoverRadius: 5,
+            borderWidth: 1.5,
+          },
+          {
+            label: 'Moving Average',
+            data: [],
+            borderColor: '#ffb74d',
+            backgroundColor: 'transparent',
+            fill: false,
+            tension: 0.4,
+            pointRadius: 0,
+            borderWidth: 2.5,
+          },
+        ],
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        animation: { duration: 0 },
+        interaction: { mode: 'index', intersect: false },
+        plugins: {
+          legend: { display: false },
+          tooltip: {
+            backgroundColor: 'rgba(10,22,48,0.95)',
+            borderColor: 'rgba(80,160,255,0.3)',
+            borderWidth: 1,
+            titleColor: '#90c8ff',
+            bodyColor: '#cde0ff',
+            padding: 10,
+          },
+        },
+        scales: {
+          x: {
+            type: 'time',
+            time: {
+              unit: 'second',
+              displayFormats: { second: 'HH:mm:ss' },
+            },
+            grid:  { color: 'rgba(80,160,255,0.07)' },
+            ticks: { color: 'rgba(130,180,240,0.55)', maxTicksLimit: 8, font: { size: 11 } },
+            border:{ color: 'rgba(80,160,255,0.15)' },
+          },
+          y: {
+            grid:  { color: 'rgba(80,160,255,0.07)' },
+            ticks: { color: 'rgba(130,180,240,0.55)', font: { size: 11 } },
+            border:{ color: 'rgba(80,160,255,0.15)' },
+          },
+        },
+      },
+    });
+
+    function updateChart() {
+      const pts = getFilteredData();
+      chart.data.datasets[0].data = pts;
+      chart.data.datasets[1].data = computeMA(pts);
+
+      /* Update x-axis to match time scale */
+      const scale = TIME_SCALES[currentScale];
+      chart.options.scales.x.time.unit = scale.unit;
+      chart.options.scales.x.time.displayFormats = { [scale.unit]: scale.fmt };
+      chart.options.scales.x.min = Date.now() - scale.window;
+      chart.options.scales.x.max = Date.now();
+
+      chart.update('none');
+    }
+
+    /* ══════════════════════════════════════
+       SAMPLE RATE  (timer that "samples" latest value into chart)
+    ══════════════════════════════════════ */
+    let sampleRateMs   = 500;
+    let sampleTimer    = null;
+    let pendingValue   = null;  // latest MQTT value waiting to be plotted
+
+    function startSampleTimer() {
+      clearInterval(sampleTimer);
+      sampleTimer = setInterval(() => {
+        if (pendingValue !== null) {
+          addPoint(pendingValue);
+          pendingValue = null;
+        } else if (simulateMode) {
+          /* Generate simulated value when demo mode is on */
+          simulatePhase += 0.08;
+          const v = 22 + 4 * Math.sin(simulatePhase) + (Math.random() - 0.5) * 1.5;
+          addPoint(parseFloat(v.toFixed(2)));
+        } else {
+          /* No new data — just refresh the chart window */
+          updateChart();
+        }
+      }, sampleRateMs);
+    }
+
+    /* ══════════════════════════════════════
+       SIMULATE (DEMO) MODE
+    ══════════════════════════════════════ */
+    let simulateMode  = false;
+    let simulatePhase = 0;
+
+    function toggleSimulate() {
+      simulateMode = !simulateMode;
+      const btn = document.getElementById('simulateBtn');
+      btn.textContent = simulateMode ? '⏹ Demo Mode' : '▶ Demo Mode';
+      btn.classList.toggle('active', simulateMode);
+    }
+
+    /* ══════════════════════════════════════
+       CONTROLS
+    ══════════════════════════════════════ */
+    /* Moving Average dropdown: 1–20 */
+    const maSel = document.getElementById('movingAvgSel');
+    for (let i = 1; i <= 20; i++) {
+      const o = document.createElement('option');
+      o.value = i; o.textContent = i === 1 ? '1 (Off)' : i;
+      if (i === 5) o.selected = true;
+      maSel.appendChild(o);
+    }
+
+    /* Sample Rate dropdown: 1, 50, 100 … 1000 ms */
+    const srSel = document.getElementById('sampleRateSel');
+    [1, 50, 100, 150, 200, 250, 300, 350, 400, 450, 500,
+     550, 600, 650, 700, 750, 800, 850, 900, 950, 1000].forEach(ms => {
+      const o = document.createElement('option');
+      o.value = ms;
+      o.textContent = ms === 1 ? '1 ms' : `${ms} ms`;
+      if (ms === 500) o.selected = true;
+      srSel.appendChild(o);
+    });
+
+    function onTimeScaleChange() {
+      currentScale = document.getElementById('timeScaleSel').value;
+      updateChart();
+    }
+
+    function onMAChange() {
+      maWindow = parseInt(document.getElementById('movingAvgSel').value);
+      updateChart();
+    }
+
+    function onSampleRateChange() {
+      sampleRateMs = parseInt(document.getElementById('sampleRateSel').value);
+      startSampleTimer();
+    }
+
+    /* ══════════════════════════════════════
+       MQTT
+    ══════════════════════════════════════ */
+    const MQTT_BROKER  = 'wss://broker.hivemq.com:8884/mqtt';
+    const TOPIC_DATA   = `fs1/sensor/${SENSOR_ID}/data`;
+    const TOPIC_STATUS = `fs1/sensor/${SENSOR_ID}/status`;
+
+    function setMqttStatus(state) {
+      const colors = { connected: '#66bb6a', connecting: '#ffb74d', error: '#ef5350' };
+      const labels = { connected: 'MQTT Connected', connecting: 'MQTT Connecting…', error: 'MQTT Error' };
+      document.getElementById('mqttDot').style.background = colors[state];
+      document.getElementById('mqttStatusText').textContent = labels[state];
+    }
+
+    function setSensorOnline(online) {
+      const pill = document.getElementById('sensorOnlinePill');
+      pill.style.borderColor = online ? 'rgba(76,175,80,0.4)' : 'rgba(239,83,80,0.3)';
+      pill.style.color       = online ? '#81c784' : '#ef9a9a';
+      pill.innerHTML = `
+        <div class="pill-dot" style="background:${online ? '#66bb6a' : '#ef5350'}"></div>
+        <span>Sensor ${online ? 'Online' : 'Offline'}</span>`;
+    }
+
+    const mqttClient = mqtt.connect(MQTT_BROKER, {
+      clientId: 'sensor_detail_' + Math.random().toString(16).slice(2, 8),
+      clean: true,
+      reconnectPeriod: 5000,
+    });
+
+    mqttClient.on('connect', () => {
+      setMqttStatus('connected');
+      mqttClient.subscribe(TOPIC_DATA);
+      mqttClient.subscribe(TOPIC_STATUS);
+    });
+
+    mqttClient.on('reconnect', () => setMqttStatus('connecting'));
+    mqttClient.on('error',     () => setMqttStatus('error'));
+
+    mqttClient.on('message', (topic, message) => {
+      let payload = {};
+      try { payload = JSON.parse(message.toString()); }
+      catch { return; }
+
+      if (topic === TOPIC_STATUS) {
+        setSensorOnline(payload.online !== false);
+      }
+
+      if (topic === TOPIC_DATA) {
+        setSensorOnline(true);
+        if (payload.value !== undefined) {
+          pendingValue = parseFloat(payload.value);
+        }
+        if (payload.rssi !== undefined) {
+          latestRSSI = payload.rssi;
+        }
+      }
+    });
+
+    /* ══════════════════════════════════════
+       INIT
+    ══════════════════════════════════════ */
+    setMqttStatus('connecting');
+    startSampleTimer();
+  </script>
+</body>
+</html>

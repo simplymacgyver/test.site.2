@@ -181,7 +181,9 @@
       border-radius: 8px; font-size: 0.84rem; color: #b8d4f0;
       transition: background 0.15s;
     }
-    .device-item:hover { background: rgba(255,255,255,0.07); }
+    .device-item:hover { background: rgba(80,160,255,0.1); cursor: pointer; }
+    .device-item .device-arrow { font-size: 13px; color: rgba(140,190,255,0.3); margin-left: auto; transition: transform 0.2s, color 0.2s; }
+    .device-item:hover .device-arrow { transform: translateX(3px); color: rgba(140,190,255,0.7); }
 
     .device-dot {
       width: 9px; height: 9px; border-radius: 50%;
@@ -596,7 +598,11 @@
           <div class="device-status-text ${s.online ? 'online' : 'offline'}" id="dev-status-${i}">
             ${s.online ? `Online · ${s.rssi} dBm` : 'Offline'}
           </div>
+          <span class="device-arrow">→</span>
         `;
+        item.addEventListener('click', () => {
+          window.location.href = `sensor-detail.html?id=${i}`;
+        });
         list.appendChild(item);
       }
       updateOnlineCount();
