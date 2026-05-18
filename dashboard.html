@@ -167,6 +167,13 @@
       letter-spacing: 0.4px;
     }
 
+    .clock-tz {
+      font-size: 0.75rem;
+      color: rgba(120, 180, 255, 0.5);
+      margin-top: 4px;
+      letter-spacing: 0.3px;
+    }
+
     /* ── Stats row ── */
     .stats-row {
       display: grid;
@@ -445,6 +452,7 @@
       <div class="clock-card">
         <div class="clock-time" id="clockTime">--:--:--</div>
         <div class="clock-date" id="clockDate">---</div>
+        <div class="clock-tz" id="clockTZ">---</div>
       </div>
     </div>
 
@@ -600,6 +608,14 @@
       const month = months[now.getMonth()];
       const year = now.getFullYear();
       document.getElementById('clockDate').textContent = `${day}, ${month} ${date}, ${year}`;
+
+      const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+      const city = tz.includes('/') ? tz.split('/').pop().replace(/_/g, ' ') : tz;
+      const offset = -now.getTimezoneOffset();
+      const sign = offset >= 0 ? '+' : '-';
+      const absH = String(Math.floor(Math.abs(offset) / 60)).padStart(2, '0');
+      const absM = String(Math.abs(offset) % 60).padStart(2, '0');
+      document.getElementById('clockTZ').textContent = `📍 ${city} · UTC${sign}${absH}:${absM}`;
     }
     updateClock();
     setInterval(updateClock, 1000);
